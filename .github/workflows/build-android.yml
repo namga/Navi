@@ -80,8 +80,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          VERSION="$(node -p "require('./package.json').version")"
-          MANIFEST_VERSION="$(node -p "require('./public/manifest.webmanifest').version")"
+          VERSION="$(node -e "const fs = require('node:fs'); console.log(JSON.parse(fs.readFileSync('./package.json', 'utf8')).version)")"
+          MANIFEST_VERSION="$(node -e "const fs = require('node:fs'); console.log(JSON.parse(fs.readFileSync('./public/manifest.webmanifest', 'utf8')).version)")"
           if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
             echo "::error::Version mismatch: package.json=$VERSION manifest=$MANIFEST_VERSION"
             exit 1
