@@ -1,4 +1,4 @@
-# YUMY Navigation 1.3.0 — Mi Band Multi-Generation Support
+# YUMY Navigation 1.4.6 — Android SDK workflow and version synchronization
 
 React + TypeScript + Vite + Capacitor navigation starter with Leaflet/OpenStreetMap, OSRM-compatible routing, foreground GPS, Vietnamese voice guidance, favorites/history, and notification mirroring for Xiaomi Mi Band / Smart Band families.
 
@@ -57,7 +57,7 @@ npx cap open android
 
 Build the APK in Android Studio. On Android 13+, grant notification permission.
 
-GitHub Actions: push this project to the `main` branch, or open **Actions → Build YUMY Navigation Android → Run workflow**. After a successful run, download `YUMY-Navigation-v1.4.1-debug-apk` from the workflow artifacts. The workflow installs the Android Capacitor platform, builds the web assets, compiles the debug APK, verifies the APK file, and uploads it. The first run may take several minutes while Gradle downloads Android build dependencies. iOS builds require macOS and Xcode:
+GitHub Actions: push this project to the `main` branch, or open **Actions → Build YUMY Navigation Android → Run workflow**. After a successful run, download `YUMY-Navigation-v1.4.6-debug-apk` from the workflow artifacts. The workflow installs the Android Capacitor platform, builds the web assets, compiles the debug APK, verifies the APK file, and uploads it. The first run may take several minutes while Gradle downloads Android build dependencies. iOS builds require macOS and Xcode:
 
 ```bash
 npx cap add ios
@@ -99,3 +99,16 @@ On Android, YUMY requests location permission at runtime before reading the devi
 - Added YUMY Navigation launcher icon source at `assets/icon-only.png`.
 - Added PWA icon at `public/icon-512.png` and updated web manifest.
 - GitHub Actions generates Android launcher icon resources with `@capacitor/assets` before syncing/building Android.
+
+
+## Android v1.4.4: GPS permissions and launcher icon
+
+The Android workflow runs `scripts/prepare-android.mjs` after `npx cap add android`. This installs explicit coarse/fine location permissions and the bundled launcher icon resources (legacy density icons plus Android adaptive icon). The app requests runtime location permission before reading the device location. Background location is intentionally not requested; foreground navigation is the supported permission scope.
+
+
+## v1.4.6 — Android SDK workflow and version synchronization
+- Removed `android-actions/setup-android@v3`, which failed in the supplied run while invoking `sdkmanager` (exit code 1).
+- Uses the Android SDK preinstalled on GitHub-hosted Ubuntu runners first; skips `sdkmanager` entirely when Android 35, build-tools 35.0.0 and platform-tools are present.
+- If a required package is missing, installs only the missing SDK packages and reports a clear error if installation fails.
+- Uses `package.json` as the single app-version source; Vite injects the same version into the app UI, while the PWA manifest is checked against it. Android `versionName`, `versionCode` and the APK artifact name are synchronized from that source.
+- Workflow verifies location permissions, launcher icon resources, app version and the APK output before upload.

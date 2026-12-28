@@ -3,8 +3,10 @@ name: Build YUMY Navigation Android
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main, master]
+    paths:
+      - '**'
+      - '.github/workflows/build-android.yml'
 
 permissions:
   contents: read
@@ -13,7 +15,7 @@ jobs:
   build:
     name: Build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -23,38 +25,119 @@ jobs:
         with:
           node-version: 20
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+      # Do not use android-actions/setup-android here. Its sdkmanager bootstrap
+      # is the failing step in the supplied Actions log. Prefer the SDK already
+      # installed on GitHub-hosted Ubuntu runners and install only missing items.
+      - name: Configure Android SDK (runner-preinstalled first)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "::error::Android SDK directory not found: $SDK_ROOT"
+            exit 1
+          fi
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "Using Android SDK at: $SDK_ROOT"
+          ls -la "$SDK_ROOT/platforms" || true
+          ls -la "$SDK_ROOT/build-tools" || true
 
-      - name: Install dependencies
+          NEED_INSTALL=0
+          [ -d "$SDK_ROOT/platforms/android-35" ] || NEED_INSTALL=1
+          [ -d "$SDK_ROOT/build-tools/35.0.0" ] || NEED_INSTALL=1
+          [ -d "$SDK_ROOT/platform-tools" ] || NEED_INSTALL=1
+
+          if [ "$NEED_INSTALL" -eq 1 ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+            if [ -z "$SDKMANAGER" ]; then
+              echo "::error::Required Android SDK packages are missing and sdkmanager was not found."
+              exit 1
+            fi
+            echo "Installing only missing Android SDK packages..."
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "Required Android SDK packages are already installed; skipping sdkmanager."
+          fi
+
+          test -d "$SDK_ROOT/platforms/android-35"
+          test -d "$SDK_ROOT/build-tools/35.0.0"
+          test -x "$SDK_ROOT/platform-tools/adb"
+
+      - name: Install npm dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build web assets
+      - name: Verify single source version
+        id: app-version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          MANIFEST_VERSION="$(node -p "require('./public/manifest.webmanifest').version")"
+          if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "::error::Version mismatch: package.json=$VERSION manifest=$MANIFEST_VERSION"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building YUMY Navigation v$VERSION"
+
+      - name: Build web application
         run: npm run build
 
-      - name: Add Android platform
+      - name: Generate Android project
         run: npx cap add android
 
-      - name: Sync Capacitor Android project
+      - name: Synchronize Android version from package.json
+        run: node scripts/sync-android-version.mjs
+
+      - name: Install Android permissions and launcher icons
+        run: node scripts/prepare-android.mjs
+
+      - name: Sync Capacitor plugins and web assets
         run: npx cap sync android
+
+      - name: Verify Android manifest, icon and version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          GRADLE=android/app/build.gradle
+          VERSION='${{ steps.app-version.outputs.version }}'
+          grep -q 'android.permission.ACCESS_FINE_LOCATION' "$MANIFEST"
+          grep -q 'android.permission.ACCESS_COARSE_LOCATION' "$MANIFEST"
+          grep -q 'android:icon="@mipmap/ic_launcher"' "$MANIFEST"
+          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -Fq "versionName '$VERSION'" "$GRADLE"
+          grep -Fq "$VERSION" dist/assets/*.js
+          echo "Manifest, icon and app version checks passed for $VERSION."
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
 
-      - name: Verify APK exists
-        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify APK output
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          ls -lh "$APK"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: YUMY-Navigation-v1.4.3-debug-apk
+          name: YUMY-Navigation-v${{ steps.app-version.outputs.version }}-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
