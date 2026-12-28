@@ -1,1 +1,16 @@
-{"name":"YUMY Navigation","short_name":"YUMY Nav","start_url":"/","display":"standalone","background_color":"#08131c","theme_color":"#08131c","description":"GPS navigation for everyone","icons":[]}
+{
+  "name": "YUMY Navigation",
+  "short_name": "YUMY Nav",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#061014",
+  "theme_color": "#087f5b",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

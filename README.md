@@ -88,3 +88,14 @@ Setup:
 5. In YUMY Settings, enable Garmin vívosmart 5 and tap **Gửi thông báo thử Garmin**.
 
 The same concise maneuver notification is used for supported wearable notification mirroring. It includes the maneuver and distance when available. Garmin vívosmart 5 support is not a direct BLE integration and has not been validated against every Xiaomi/HyperOS and Garmin Connect version.
+
+
+## GPS permission and troubleshooting (v1.4.2)
+
+On Android, YUMY requests location permission at runtime before reading the device location. Allow **Location while using the app** and enable **Precise location** where available. Turn on the phone's Location/GPS service. If a high-accuracy fix times out, the app retries once with a balanced location request. The app reports permission, unavailable-location, and timeout errors separately. On Xiaomi/HyperOS, also check Settings → Apps → YUMY Navigation → App permissions → Location.
+
+
+## v1.4.3 – App icon
+- Added YUMY Navigation launcher icon source at `assets/icon-only.png`.
+- Added PWA icon at `public/icon-512.png` and updated web manifest.
+- GitHub Actions generates Android launcher icon resources with `@capacitor/assets` before syncing/building Android.
