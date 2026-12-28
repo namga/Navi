@@ -25,11 +25,11 @@ jobs:
         with:
           node-version: 20
 
-      - name: Set up Java 17
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       # Do not use android-actions/setup-android here. Its sdkmanager bootstrap
       # is the failing step in the supplied Actions log. Prefer the SDK already
