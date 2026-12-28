@@ -23,9 +23,4 @@ xml = xml.replace(/<application\b([^>]*)>/, (match, attrs) => {
   return `<application${next}>`;
 });
 fs.writeFileSync(manifestPath, xml);
-
-const source = path.join(root, 'android-resources/res');
-const target = path.join(root, 'android/app/src/main/res');
-if (!fs.existsSync(source)) throw new Error('Bundled Android launcher resources are missing');
-fs.cpSync(source, target, { recursive: true });
-console.log('Android manifest permissions and YUMY launcher icons installed.');
+console.log('Android manifest permissions configured.');

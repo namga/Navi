@@ -98,7 +98,7 @@ On Android, YUMY requests location permission at runtime before reading the devi
 ## v1.4.3 – App icon
 - Added YUMY Navigation launcher icon source at `assets/icon-only.png`.
 - Added PWA icon at `public/icon-512.png` and updated web manifest.
-- GitHub Actions generates Android launcher icon resources with `@capacitor/assets` before syncing/building Android.
+- GitHub Actions generates Android adaptive and legacy launcher icon resources from `assets/icon-only.png` with `@capacitor/assets` before syncing/building Android.
 
 
 ## Android v1.4.4: GPS permissions and launcher icon

@@ -98,7 +98,10 @@ jobs:
       - name: Synchronize Android version from package.json
         run: node scripts/sync-android-version.mjs
 
-      - name: Install Android permissions and launcher icons
+      - name: Generate Android launcher icons
+        run: npx @capacitor/assets generate --android
+
+      - name: Install Android permissions
         run: node scripts/prepare-android.mjs
 
       - name: Sync Capacitor plugins and web assets
